@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flags of the World Quiz</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <h1>Flags of the World</h1>
+  <div id="hud" hidden>
+    <span id="score">0 / 197</span>
+    <span id="clock">0:00</span>
+    <button id="pause">Pause</button>
+    <button id="giveup">Give up</button>
+    <button id="restart">Restart</button>
+  </div>
+</header>
+
+<main>
+  <section id="start" class="panel">
+    <h2>Can you name all 197 flags?</h2>
+    <p>Type the country under each flag. <kbd>Tab</kbd> moves between flags, close spellings and common
+      abbreviations (USA, UK, UAE…) count, and the order is reshuffled every run.</p>
+    <fieldset>
+      <legend>Timer</legend>
+      <label><input type="radio" name="timer" value="0"> No timer</label>
+      <label><input type="radio" name="timer" value="10"> 10 min</label>
+      <label><input type="radio" name="timer" value="15" checked> 15 min</label>
+      <label><input type="radio" name="timer" value="20"> 20 min</label>
+      <label><input type="radio" name="timer" value="30"> 30 min</label>
+    </fieldset>
+    <button id="play" class="primary">Play</button>
+  </section>
+
+  <section id="result" class="panel" hidden>
+    <h2 id="result-title"></h2>
+    <p id="result-text"></p>
+    <button id="again" class="primary">Play again</button>
+  </section>
+
+  <section id="paused" class="panel" hidden>
+    <h2>Paused</h2>
+    <button id="resume" class="primary">Resume</button>
+  </section>
+
+  <ol id="grid"></ol>
+</main>
+
+<footer>Flag artwork from <a href="https://github.com/lipis/flag-icons">flag-icons</a> (MIT).</footer>
+
+<script src="countries.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>
