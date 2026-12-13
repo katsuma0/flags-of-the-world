@@ -84,7 +84,12 @@
       Object.assign(input, { type: 'text', autocomplete: 'off', spellcheck: false, enterKeyHint: 'next' });
       input.setAttribute('autocapitalize', 'off');
       input.setAttribute('autocorrect', 'off');
-      input.setAttribute('aria-label', 'Country name');
+      // Safari offers contact AutoFill for anything that looks like an address field ("country", "name"),
+      // so label it neutrally and give it a search-style name, which Safari leaves alone.
+      input.setAttribute('aria-label', 'Flag answer');
+      input.name = 'search-flag-' + grid.children.length;
+      input.setAttribute('data-1p-ignore', '');
+      input.setAttribute('data-lpignore', 'true');
       let idle;
       input.addEventListener('input', () => {
         clearTimeout(idle);
