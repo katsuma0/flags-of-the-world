@@ -85,20 +85,27 @@
       input.setAttribute('autocapitalize', 'off');
       input.setAttribute('autocorrect', 'off');
       input.setAttribute('aria-label', 'Country name');
+      let idle;
       input.addEventListener('input', () => {
-        // lock in as soon as the answer is complete, unless a longer accepted form may still be coming
+        clearTimeout(idle);
         const v = norm(input.value);
-        if (check(it, input.value, false) && !it.answers.some(a => a !== v && a.startsWith(v))) accept(li, input, it, true);
+        if (input.readOnly || !check(it, input.value, true)) return;
+        // Lock in right away on an exact answer, or a near miss already as long as the answer.
+        // A near miss that is still one letter short waits for a pause, in case more is coming.
+        if (it.answers.some(x => x === v || (x.length >= 4 && x.length <= v.length && within1(v, x)))) accept(li, input, it);
+        else idle = setTimeout(() => { if (running && check(it, input.value, true)) accept(li, input, it); }, 700);
       });
       input.addEventListener('keydown', e => {
+        if (e.key.startsWith('Arrow')) { arrow(e, li, input); return; }
         if (e.key !== 'Enter') return;
         e.preventDefault();
-        if (check(it, input.value, true)) accept(li, input, it, true);
+        if (input.readOnly) focusNext(input);
+        else if (check(it, input.value, true)) accept(li, input, it);
         else if (input.value.trim()) { li.classList.remove('shake'); void li.offsetWidth; li.classList.add('shake'); }
         else focusNext(input);
       });
       input.addEventListener('blur', () => {
-        if (running && !input.disabled && check(it, input.value, true)) accept(li, input, it, false);
+        if (running && !input.readOnly && check(it, input.value, true)) accept(li, input, it);
       });
       li.append(img, input);
       li._item = it;
@@ -114,21 +121,48 @@
   }
 
   function focusNext(from) {
-    const open = [...grid.querySelectorAll('input:not(:disabled)')];
+    const open = [...grid.querySelectorAll('input:not([readonly])')];
     if (!open.length) return;
     const all = [...grid.querySelectorAll('input')];
     const at = all.indexOf(from);
     (open.find(i => all.indexOf(i) > at) || open[0]).focus();
   }
 
-  function accept(li, input, it, advance) {
+  // Arrow keys: up/down jump a row, left/right step sideways (once the caret is at the edge of the text).
+  function arrow(e, li, input) {
+    const open = [...grid.children].filter(x => x === li || !x.querySelector('input').readOnly);
+    const at = open.indexOf(li);
+    let to;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const fwd = e.key === 'ArrowRight';
+      if (!input.readOnly && (input.selectionStart !== input.selectionEnd || input.selectionStart !== (fwd ? input.value.length : 0))) return;
+      to = open[at + (fwd ? 1 : -1)];
+    } else {
+      const down = e.key === 'ArrowDown';
+      const rows = open.filter(x => down ? x.offsetTop > li.offsetTop : x.offsetTop < li.offsetTop);
+      if (!rows.length) return;
+      const top = (down ? Math.min : Math.max)(...rows.filter(x => x.offsetLeft === li.offsetLeft).map(x => x.offsetTop));
+      to = rows.find(x => x.offsetLeft === li.offsetLeft && x.offsetTop === top);
+      if (!to) {   // nothing open in this column: take the closest flag in the nearest row
+        const near = (down ? Math.min : Math.max)(...rows.map(x => x.offsetTop));
+        to = rows.filter(x => x.offsetTop === near)
+          .sort((p, q) => Math.abs(p.offsetLeft - li.offsetLeft) - Math.abs(q.offsetLeft - li.offsetLeft))[0];
+      }
+    }
+    if (!to) return;
+    e.preventDefault();
+    to.querySelector('input').focus();
+  }
+
+  function accept(li, input, it) {
+    if (input.readOnly) return;
     input.value = it.name;
-    input.disabled = true;
+    input.readOnly = true;
     li.classList.add('ok');
     correct++;
     $('score').textContent = `${correct} / ${items.length}`;
+    input.tabIndex = -1;
     if (correct === items.length) finish(true);
-    else if (advance) focusNext(input);
   }
 
   function finish(won) {
@@ -136,7 +170,8 @@
     running = false; runClock(false);
     for (const li of grid.children) {
       const input = li.querySelector('input');
-      if (!input.disabled) { input.value = li._item.name; input.disabled = true; li.classList.add('miss'); }
+      if (!input.readOnly) { input.value = li._item.name; li.classList.add('miss'); }
+      input.readOnly = true; input.tabIndex = -1;
     }
     grid.hidden = false; $('paused').hidden = true;
     $('pause').hidden = $('giveup').hidden = true;

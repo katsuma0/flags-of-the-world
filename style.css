@@ -36,9 +36,9 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; backgro
 #grid input { width: 100%; font: inherit; font-size: .9rem; text-align: center; color: var(--text);
   background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 4px; outline: none; }
 #grid li.ok { border-color: var(--good); }
-#grid li.ok input { background: rgba(47,191,113,.18); border-color: var(--good); color: #b9f3d2; font-weight: 600; opacity: 1; -webkit-text-fill-color: #b9f3d2; }
+#grid li.ok input { background: rgba(47,191,113,.18); border-color: var(--good); color: #b9f3d2; font-weight: 600; }
 #grid li.miss { border-color: var(--bad); }
-#grid li.miss input { background: rgba(239,93,93,.16); border-color: var(--bad); color: #ffc4c4; font-weight: 600; opacity: 1; -webkit-text-fill-color: #ffc4c4; }
+#grid li.miss input { background: rgba(239,93,93,.16); border-color: var(--bad); color: #ffc4c4; font-weight: 600; }
 #grid li.shake { animation: shake .3s; }
 @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 24px; }
