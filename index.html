@@ -10,27 +10,60 @@
 <header id="bar">
   <h1>Flags of the World</h1>
   <div id="hud" hidden>
-    <span id="score">0 / 197</span>
-    <span id="clock">0:00</span>
+    <span id="score"></span>
+    <span id="clock"></span>
     <button id="pause">Pause</button>
     <button id="giveup">Give up</button>
     <button id="restart">Restart</button>
+    <button id="menu">Menu</button>
   </div>
 </header>
 
 <main>
   <section id="start" class="panel">
-    <h2>Can you name all 197 flags?</h2>
-    <p>Type the country under each flag. <kbd>Tab</kbd> or the arrow keys move between flags, close spellings and common
-      abbreviations (USA, UK, UAE…) count, and the order is reshuffled every run.</p>
+    <h2>Learn the world</h2>
+    <p>Close spellings and common abbreviations (USA, UK, UAE…) count, and the order is reshuffled every run.</p>
+
     <fieldset>
+      <legend>Quiz</legend>
+      <label><input type="radio" name="quiz" value="flags" checked> Flags</label>
+      <label><input type="radio" name="quiz" value="map"> World map</label>
+    </fieldset>
+
+    <fieldset id="opt-flags">
+      <legend>Flags</legend>
+      <label><input type="checkbox" id="capitals"> Also ask for each capital</label>
+    </fieldset>
+
+    <fieldset id="opt-map" hidden>
+      <legend>Map</legend>
+      <label><input type="radio" name="style" value="name" checked> Name the highlighted country</label>
+      <label><input type="radio" name="style" value="find"> Find the country (click)</label>
+      <label><input type="radio" name="style" value="explore"> Explore (no quiz)</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>Region</legend>
+      <label><input type="radio" name="region" value="World" checked> World</label>
+      <label><input type="radio" name="region" value="Africa"> Africa</label>
+      <label><input type="radio" name="region" value="Asia"> Asia</label>
+      <label><input type="radio" name="region" value="Europe"> Europe</label>
+      <label><input type="radio" name="region" value="North America"> N. America</label>
+      <label><input type="radio" name="region" value="South America"> S. America</label>
+      <label><input type="radio" name="region" value="Oceania"> Oceania</label>
+    </fieldset>
+
+    <fieldset id="opt-timer">
       <legend>Timer</legend>
-      <label><input type="radio" name="timer" value="0"> No timer</label>
+      <label><input type="radio" name="timer" value="0" checked> No timer</label>
+      <label><input type="radio" name="timer" value="5"> 5 min</label>
       <label><input type="radio" name="timer" value="10"> 10 min</label>
-      <label><input type="radio" name="timer" value="15" checked> 15 min</label>
+      <label><input type="radio" name="timer" value="15"> 15 min</label>
       <label><input type="radio" name="timer" value="20"> 20 min</label>
       <label><input type="radio" name="timer" value="30"> 30 min</label>
     </fieldset>
+
+    <p id="best"></p>
     <button id="play" class="primary">Play</button>
   </section>
 
@@ -38,6 +71,7 @@
     <h2 id="result-title"></h2>
     <p id="result-text"></p>
     <button id="again" class="primary">Play again</button>
+    <button id="retry">Practice missed</button>
   </section>
 
   <section id="paused" class="panel" hidden>
@@ -45,12 +79,33 @@
     <button id="resume" class="primary">Resume</button>
   </section>
 
-  <ol id="grid"></ol>
+  <ol id="grid" hidden></ol>
+
+  <section id="mapwrap" hidden>
+    <div id="prompt">
+      <img id="prompt-flag" class="flag" alt="" hidden>
+      <span id="prompt-text"></span>
+      <input id="map-input" type="text" name="search-map-answer" aria-label="Map answer" autocomplete="off"
+        autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" hidden>
+      <button id="skip" hidden>Skip</button>
+    </div>
+    <div id="mapbox">
+      <svg id="map" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="zoom">
+        <button id="zin" aria-label="Zoom in">+</button>
+        <button id="zout" aria-label="Zoom out">−</button>
+        <button id="zfit" aria-label="Reset view">⤢</button>
+      </div>
+      <div id="tip" hidden></div>
+    </div>
+  </section>
 </main>
 
-<footer>Flag artwork from <a href="https://github.com/lipis/flag-icons">flag-icons</a> (MIT).</footer>
+<footer>Flag artwork from <a href="https://github.com/lipis/flag-icons">flag-icons</a> (MIT). Map data from
+  <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</footer>
 
 <script src="countries.js"></script>
-<script src="quiz.js"></script>
+<script src="map-data.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
