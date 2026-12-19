@@ -8,7 +8,15 @@
 </head>
 <body>
 <header id="bar">
-  <h1>Flags of the World</h1>
+  <h1>🌍 Flags of the World</h1>
+  <nav id="nav">
+    <button data-view="play" class="on">Quizzes</button>
+    <button data-view="quick">Quick fire</button>
+    <button data-view="daily">Daily</button>
+    <button data-view="learn">Flashcards</button>
+    <button data-view="looks">Lookalikes</button>
+    <button data-view="progress">Progress</button>
+  </nav>
   <div id="hud" hidden>
     <span id="score"></span>
     <span id="clock"></span>
@@ -20,8 +28,9 @@
 </header>
 
 <main>
+<div id="view-play" class="view">
   <section id="start" class="panel">
-    <h2>Learn the world</h2>
+    <h2>Type-in quizzes</h2>
     <p>Close spellings and common abbreviations (USA, UK, UAE…) count, and the order is reshuffled every run.</p>
 
     <fieldset>
@@ -99,13 +108,154 @@
       <div id="tip" hidden></div>
     </div>
   </section>
+</div>
+
+<div id="view-quick" class="view" hidden>
+  <section id="qf-setup" class="panel">
+    <h2>Quick fire</h2>
+    <p>Multiple choice, as fast as you can. Answer with the mouse or keys <kbd>1</kbd>–<kbd>4</kbd>. Streaks multiply your points,
+      and questions lean towards countries you don't know yet.</p>
+    <fieldset>
+      <legend>Mode</legend>
+      <label><input type="radio" name="qf-mode" value="survival" checked> Survival (3 lives)</label>
+      <label><input type="radio" name="qf-mode" value="sprint"> 60-second sprint</label>
+    </fieldset>
+    <fieldset>
+      <legend>Questions</legend>
+      <label><input type="checkbox" name="qf-type" value="flag" checked> Flag → country</label>
+      <label><input type="checkbox" name="qf-type" value="rflag"> Country → flag</label>
+      <label><input type="checkbox" name="qf-type" value="capital"> Country → capital</label>
+      <label><input type="checkbox" name="qf-type" value="rcap"> Capital → country</label>
+      <label><input type="checkbox" name="qf-type" value="shape"> Outline → country</label>
+      <label><input type="checkbox" name="qf-type" value="locate"> Map → country</label>
+    </fieldset>
+    <fieldset>
+      <legend>Region</legend>
+      <label><input type="radio" name="qf-region" value="World" checked> World</label>
+      <label><input type="radio" name="qf-region" value="Africa"> Africa</label>
+      <label><input type="radio" name="qf-region" value="Asia"> Asia</label>
+      <label><input type="radio" name="qf-region" value="Europe"> Europe</label>
+      <label><input type="radio" name="qf-region" value="North America"> N. America</label>
+      <label><input type="radio" name="qf-region" value="South America"> S. America</label>
+      <label><input type="radio" name="qf-region" value="Oceania"> Oceania</label>
+    </fieldset>
+    <p id="qf-best"></p>
+    <button id="qf-start" class="primary">Start</button>
+  </section>
+
+  <section id="qf-game" hidden>
+    <div class="qf-hud">
+      <span id="qf-lives"></span><span id="qf-score"></span><span id="qf-combo"></span><span id="qf-time"></span>
+      <button id="qf-quit">Quit</button>
+    </div>
+    <div id="qf-prompt"></div>
+    <div id="qf-choices"></div>
+    <div id="qf-feedback"></div>
+  </section>
+
+  <section id="qf-over" class="panel" hidden></section>
+</div>
+
+<div id="view-daily" class="view" hidden>
+  <section id="daily-box" class="panel"></section>
+</div>
+
+<div id="view-learn" class="view" hidden>
+  <section id="fc-setup" class="panel">
+    <h2>Flashcards</h2>
+    <p>Study a few cards a day. Cards you know come back less and less often; ones you miss come back soon.
+      Countries you get wrong in any quiz are added here too.</p>
+    <fieldset>
+      <legend>Study</legend>
+      <label><input type="radio" name="fc-skill" value="f" checked> Flags</label>
+      <label><input type="radio" name="fc-skill" value="c"> Capitals</label>
+      <label><input type="radio" name="fc-skill" value="m"> Map locations</label>
+    </fieldset>
+    <fieldset>
+      <legend>Region</legend>
+      <label><input type="radio" name="fc-region" value="World" checked> World</label>
+      <label><input type="radio" name="fc-region" value="Africa"> Africa</label>
+      <label><input type="radio" name="fc-region" value="Asia"> Asia</label>
+      <label><input type="radio" name="fc-region" value="Europe"> Europe</label>
+      <label><input type="radio" name="fc-region" value="North America"> N. America</label>
+      <label><input type="radio" name="fc-region" value="South America"> S. America</label>
+      <label><input type="radio" name="fc-region" value="Oceania"> Oceania</label>
+    </fieldset>
+    <p id="fc-counts" class="counts"></p>
+    <button id="fc-start" class="primary">Start studying</button>
+  </section>
+
+  <section id="fc-card" hidden>
+    <div class="fc-top"><div class="fc-bar"><i id="fc-progress"></i></div><span id="fc-count"></span><button id="fc-stop">Finish</button></div>
+    <div class="card">
+      <div id="fc-front"></div>
+      <button id="fc-flip" class="primary">Show answer <kbd>Space</kbd></button>
+      <div id="fc-back" hidden></div>
+      <div id="fc-grade" hidden>
+        <button id="fc-again" class="bad">Didn't know <kbd>1</kbd></button>
+        <button id="fc-knew" class="good">Knew it <kbd>2</kbd></button>
+      </div>
+    </div>
+  </section>
+
+  <section id="fc-end" class="panel" hidden>
+    <h2>Session done 🎉</h2>
+    <p id="fc-end-text"></p>
+    <button id="fc-more" class="primary">Study more</button>
+  </section>
+</div>
+
+<div id="view-looks" class="view" hidden>
+  <section class="panel wide">
+    <h2>Lookalike flags</h2>
+    <p>The flags people mix up most, and how to tell them apart. Test yourself on one group, or all of them.</p>
+    <button id="looks-all" class="primary">Test all lookalikes</button>
+  </section>
+  <div id="looks-list"></div>
+</div>
+
+<div id="view-progress" class="view" hidden>
+  <div id="pg-stats" class="stats"></div>
+  <section class="panel wide">
+    <h2>What you know</h2>
+    <div id="pg-skill" class="tabs">
+      <button data-skill="all">Everything</button><button data-skill="f">Flags</button>
+      <button data-skill="c">Capitals</button><button data-skill="m">Map</button>
+    </div>
+    <svg id="pg-map"></svg>
+    <p class="legend"><span class="lv0">Not seen</span><span class="lv1">Struggling</span><span class="lv2">Learning</span><span class="lv3">Mastered (last 3 right)</span></p>
+    <p class="muted">Click a country for its facts.</p>
+    <div id="pg-detail"></div>
+    <div id="pg-regions"></div>
+  </section>
+  <section class="panel wide">
+    <h2>Needs work</h2>
+    <ul id="pg-weak" class="review"></ul>
+    <button id="pg-weak-go" class="primary">Practise these</button>
+  </section>
+  <section class="panel wide">
+    <h2>Badges</h2>
+    <div id="pg-badges" class="badges"></div>
+  </section>
+  <p class="center"><button id="pg-reset">Reset all progress</button></p>
+</div>
 </main>
 
 <footer>Flag artwork from <a href="https://github.com/lipis/flag-icons">flag-icons</a> (MIT). Map data from
-  <a href="https://www.naturalearthdata.com/">Natural Earth</a>.</footer>
+  <a href="https://www.naturalearthdata.com/">Natural Earth</a>. Country facts from
+  <a href="https://github.com/mledoze/countries">mledoze/countries</a> (ODbL). Progress is saved in this browser only.</footer>
 
 <script src="countries.js"></script>
+<script src="facts.js"></script>
 <script src="map-data.js"></script>
+<script src="core.js"></script>
 <script src="app.js"></script>
+<script src="learn.js"></script>
+<script src="quick.js"></script>
+<script src="progress.js"></script>
+<script>
+  document.getElementById('nav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) Geo.go(b.dataset.view); });
+  Geo.go('play');
+</script>
 </body>
 </html>

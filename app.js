@@ -3,42 +3,7 @@
   const radio = name => document.querySelector(`input[name=${name}]:checked`).value;
   const grid = $('grid');
 
-  // ---------------------------------------------------------------- answers
-  const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/&/g, ' and ').replace(/\bsaint\b/g, 'st')
-    .replace(/[^a-z0-9]/g, '').replace(/^the(?=.{4})/, '');
-
-  // true when a and b differ by at most one insert/delete/substitute/swap
-  function within1(a, b) {
-    if (a === b) return true;
-    const la = a.length, lb = b.length;
-    if (Math.abs(la - lb) > 1) return false;
-    let i = 0;
-    while (i < la && i < lb && a[i] === b[i]) i++;
-    if (la === lb) {
-      if (a.slice(i + 1) === b.slice(i + 1)) return true;
-      return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
-    }
-    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
-  }
-
-  const prep = list => [...new Set(list.map(norm))];
-  const items = COUNTRIES.map(([code, name, alts, capital, capAlts, region]) => ({
-    code, name, capital, region, answers: prep([name, ...alts]), capAnswers: prep([capital, ...capAlts])
-  }));
-  const names = new Set(items.flatMap(it => it.answers));
-
-  // 0 = wrong, 1 = near miss that is still a letter short, 2 = right (exact, or a near miss typed in full).
-  // With guard on, the exact name of a different country never counts as a near miss.
-  function judge(answers, raw, guard) {
-    const v = norm(raw);
-    if (!v) return 0;
-    if (answers.includes(v)) return 2;
-    if (guard && names.has(v)) return 0;
-    let best = 0;
-    for (const a of answers) if (a.length >= 4 && within1(v, a)) best = Math.max(best, a.length <= v.length ? 2 : 1);
-    return best;
-  }
+  const { items, judge, shuffle, fmt, shake } = Geo;
 
   // Lock in as soon as the answer is right; a near miss one letter short waits for a pause in typing.
   function wire(input, getAnswers, guard, ok) {
@@ -55,20 +20,9 @@
     });
   }
 
-  function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); }
-
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    return a;
-  }
-
   // ---------------------------------------------------------------- game shell
   const game = { running: false, cfg: null, subset: null, mode: null, score: 0, total: 0, elapsed: 0, limit: 0, missed: [] };
   let lastTick = 0, ticker = null;
-  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
   function drawClock() {
     const clock = $('clock');
@@ -129,7 +83,17 @@
     if (!game.running) return;
     game.running = false; runClock(false);
     showStage(true);
-    game.missed = game.mode.reveal();
+    // Count unanswered ones as "didn't know" only for a real attempt (time ran out, or at least half answered),
+    // so a quick look followed by Give up doesn't mark everything as wrong.
+    const real = won || (game.limit && game.elapsed >= game.limit) || game.score >= game.total / 2;
+    game.missed = game.mode.reveal(real);
+    Geo.award('first');
+    if (won && !game.subset) {
+      Geo.award('perfect');
+      if (game.cfg.quiz === 'map') Geo.award(game.cfg.region === 'World' ? 'world' : 'continent');
+      if (game.cfg.quiz === 'map' && game.cfg.region === 'World') Geo.award('continent');
+    }
+    Geo.flush();
     $('paused').hidden = true;
     $('pause').hidden = $('giveup').hidden = true;
     const pct = Math.round(game.score / game.total * 100);
@@ -141,12 +105,14 @@
       if (!old || game.score > old.score || (game.score === old.score && game.elapsed < old.time)) {
         try { localStorage.setItem(bestKey(game.cfg), JSON.stringify({ score: game.score, total: game.total, time: game.elapsed })); } catch (e) {}
         text += old ? ' New personal best!' : '';
+        if (old && !won) Geo.confetti(60);
       } else text += ` Personal best: ${old.score} / ${old.total} in ${fmt(old.time)}.`;
     }
     $('result-text').textContent = text;
     $('retry').hidden = !game.missed.length;
     $('retry').textContent = `Practice missed (${game.missed.length})`;
     $('result').hidden = false;
+    if (won) Geo.confetti();
     window.scrollTo(0, 0);
   }
 
@@ -231,6 +197,7 @@
       input.value = input._answer;
       input.readOnly = true; input.tabIndex = -1;
       input.classList.add('ok');
+      Geo.record(it.code, kind === 'cap' ? 'c' : 'f', true);
       if (!li.querySelector('input:not([readonly])')) li.classList.add('ok');
       addScore();
     };
@@ -266,12 +233,15 @@
       grid.querySelector('input').focus();
       return list.length * (cfg.capitals ? 2 : 1);
     },
-    reveal() {
+    reveal(real) {
       const missed = [];
       for (const li of grid.children) {
         const inputs = [...li.querySelectorAll('input')];
         for (const input of inputs) {
-          if (!input.readOnly) { input.value = input._answer; input.classList.add('miss'); }
+          if (!input.readOnly) {
+            input.value = input._answer; input.classList.add('miss');
+            if (real) Geo.record(li._item.code, input.dataset.kind === 'cap' ? 'c' : 'f', false);
+          }
           input.readOnly = true; input.tabIndex = -1;
         }
         if (li.querySelector('input.miss')) { li.classList.add('miss'); missed.push(li._item.code); }
@@ -290,7 +260,7 @@
   // ---------------------------------------------------------------- map
   const NS = 'http://www.w3.org/2000/svg';
   const svg = $('map'), box = $('mapbox'), tip = $('tip'), mapInput = $('map-input');
-  const groups = new Map(), byCode = new Map(items.map(it => [it.code, it]));
+  const groups = new Map(), byCode = Geo.byCode;
   let circles = [], view = null, home = null, anim = 0;
   let style = 'name', order = [], pos = -1, cur = null, tries = 0, done = new Set(), waitT = 0;
 
@@ -442,7 +412,8 @@
     g.classList.remove('target');
     g.classList.add(cls);
     done.add(it.code);
-    if (cls !== 'miss') addScore();
+    if (cls !== 'skip') Geo.record(it.code, 'm', cls === 'ok');
+    if (cls === 'ok' || cls === 'late') addScore();
   }
 
   function pick(g, e) {
@@ -465,7 +436,7 @@
     tg.classList.add('pulse');
     zoomTo(it);
     $('prompt-text').innerHTML = `<b>${it.name}</b> is here`;
-    waitT = setTimeout(() => { tg.classList.remove('pulse'); advance(); }, 1600);
+    waitT = setTimeout(() => { tg.classList.remove('pulse'); animateTo(home); advance(); }, 1600);
   }
 
   const mapMode = {
@@ -489,13 +460,13 @@
       advance();
       return list.length;
     },
-    reveal() {
+    reveal(real) {
       clearTimeout(waitT);
       const missed = [];
       for (const it of order) {
         const g = groups.get(it.code);
         g.classList.remove('target', 'pulse');
-        if (!done.has(it.code)) g.classList.add('miss');
+        if (!done.has(it.code)) { g.classList.add('miss'); if (real) Geo.record(it.code, 'm', false); }
         if (g.classList.contains('miss') || g.classList.contains('late')) missed.push(it.code);
       }
       cur = null;
@@ -529,4 +500,8 @@
   $('resume').onclick = () => setPaused(false);
   $('start').addEventListener('change', syncOptions);
   syncOptions();
+
+  Geo.view('play', { enter: syncOptions, leave: () => { if (game.mode) toMenu(); } });
+  // other modes can open a map quiz or type-in quiz on a chosen set of countries
+  Geo.playSubset = (cfg, codes) => { Geo.go('play'); begin({ minutes: 0, region: 'World', capitals: false, style: 'name', ...cfg }, codes); };
 })();
